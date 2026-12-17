@@ -1,0 +1,6 @@
+node_modules/
+.env
+captcha.db
+captcha.db-shm
+captcha.db-wal
+*.log

@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FreeCaptcha</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0a0f;--bg2:#12121c;--card:#16161f;--border:#26263a;--text:#e8e8f0;--muted:#8a8aa0;--primary:#6d5efc;--primary2:#a78bfa;--accent:#22d3ee;--success:#10b981;--danger:#ef4444;--warn:#f59e0b}
+body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+.container{max-width:1100px;margin:0 auto;padding:0 20px}
+nav{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(10,10,15,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+.nav-inner{display:flex;align-items:center;justify-content:space-between;height:64px}
+.logo{font-weight:800;font-size:19px;cursor:pointer}
+.nav-links{display:flex;gap:20px;list-style:none}
+.nav-links a{color:var(--muted);font-size:14px;cursor:pointer}
+.nav-cta{padding:8px 16px;border-radius:8px;background:var(--primary);color:#fff;font-size:14px;font-weight:600;cursor:pointer}
+.nav-user{display:flex;align-items:center;gap:10px;font-size:14px}
+.avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--accent));display:grid;place-items:center;font-weight:700;cursor:pointer}
+.page{display:none;min-height:100vh;padding-top:64px}
+.page.active{display:block}
+.hero{padding:60px 0;background:radial-gradient(ellipse at top,rgba(109,94,252,.15),transparent 60%)}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:100px;background:rgba(109,94,252,.1);border:1px solid rgba(109,94,252,.3);font-size:13px;color:var(--primary2);margin-bottom:20px}
+h1{font-size:clamp(30px,6vw,56px);font-weight:800;letter-spacing:-1.5px;margin-bottom:20px}
+.gradient-text{background:linear-gradient(135deg,var(--primary2),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero-sub{font-size:16px;color:var(--muted);max-width:560px;margin-bottom:28px}
+.btn{padding:12px 22px;border-radius:10px;font-weight:600;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;border:none}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-secondary{background:transparent;color:var(--text);border:1px solid var(--border)}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-success{background:var(--success);color:#fff}
+.btn-sm{padding:8px 12px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.form-container{max-width:420px;margin:40px auto;padding:28px;border-radius:16px;background:var(--card);border:1px solid var(--border)}
+.form-container h2{font-size:22px;text-align:center;margin-bottom:6px}
+.form-container .subtitle{text-align:center;color:var(--muted);font-size:13px;margin-bottom:20px}
+.form-container .subtitle a{color:var(--primary2);cursor:pointer}
+.form-group{margin-bottom:14px}
+.form-group label{display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--muted)}
+.form-group input,.form-group select{width:100%;padding:11px 12px;border-radius:10px;background:var(--bg2);border:1px solid var(--border);color:var(--text);font-size:14px}
+.form-error{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);color:#fca5a5;padding:10px;border-radius:8px;font-size:13px;margin-bottom:14px;display:none}
+.form-error.show{display:block}
+.dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:20px}
+.dash-card,.dash-panel{padding:18px;border-radius:12px;background:var(--card);border:1px solid var(--border);margin-bottom:16px}
+.dash-card-label{font-size:12px;color:var(--muted);text-transform:uppercase;margin-bottom:6px}
+.dash-card-value{font-size:22px;font-weight:800}
+.dash-panel h3{font-size:16px;margin-bottom:14px}
+.api-key-display{display:flex;gap:10px;align-items:center;padding:12px;border-radius:10px;background:var(--bg2);border:1px solid var(--border);font-family:monospace;font-size:12px;margin-bottom:8px}
+.api-key-display code{flex:1;overflow-x:auto;white-space:nowrap;color:var(--primary2)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--border)}
+th{color:var(--muted);text-transform:uppercase;font-size:11px}
+.badge{display:inline-block;padding:2px 8px;border-radius:100px;font-size:11px;font-weight:600}
+.badge-success{background:rgba(16,185,129,.15);color:#6ee7b7}
+.badge-danger{background:rgba(239,68,68,.15);color:#fca5a5}
+.badge-warn{background:rgba(245,158,11,.15);color:#fcd34d}
+.empty-state{text-align:center;padding:24px;color:var(--muted);font-size:13px}
+.toast{position:fixed;bottom:20px;right:20px;padding:12px 16px;border-radius:10px;background:var(--card);border:1px solid var(--border);font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.5);transform:translateY(100px);opacity:0;transition:.3s;z-index:1000}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.success{border-color:var(--success);color:#6ee7b7}
+.toast.error{border-color:var(--danger);color:#fca5a5}
+.saldo-display{font-size:32px;font-weight:800;margin-bottom:12px;color:var(--primary2)}
+.topup-amounts{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:12px}
+.topup-btn{padding:10px;border-radius:10px;background:var(--bg2);border:1px solid var(--border);font-weight:600;font-size:13px;cursor:pointer;text-align:center}
+.topup-btn.selected{border-color:var(--primary);background:rgba(109,94,252,.2);color:var(--primary2)}
+.playground{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.playground-result{background:#0d0d14;border:1px solid var(--border);border-radius:10px;padding:14px;font-family:monospace;font-size:12px;min-height:180px;overflow-x:auto}
+.playground-result pre{white-space:pre-wrap;word-break:break-all}
+@media(max-width:768px){.nav-links{display:none}.playground{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<nav><div class="container nav-inner">
+<div class="logo" onclick="go('home')">⚡ FreeCaptcha</div>
+<ul class="nav-links">
+<li><a onclick="go('home')" data-page="home">Beranda</a></li>
+<li><a onclick="go('pricing')" data-page="pricing">Harga</a></li>
+<li><a onclick="go('docs')" data-page="docs">Dokumentasi</a></li>
+<li><a onclick="go('playground')" data-page="playground">Playground</a></li>
+</ul>
+<div class="nav-user" id="navUser"></div>
+</div></nav>
+
+<div class="page active" id="page-home">
+<section class="hero"><div class="container">
+<div class="hero-badge">💳 Top Up FaucetPay · Min 0.10 USD · API Key Nyata</div>
+<h1>API Captcha dengan <span class="gradient-text">Saldo & API Key</span></h1>
+<p class="hero-sub">Selesaikan reCAPTCHA, hCaptcha, Turnstile. Top up via FaucetPay (crypto), beli API key dari dashboard.</p>
+<a class="btn btn-primary" onclick="go('login')">🚀 Mulai Sekarang</a>
+<a class="btn btn-secondary" onclick="go('pricing')" style="margin-left:8px">💰 Harga</a>
+</div></section>
+<section><div class="container">
+<h2 style="font-size:24px;margin-bottom:16px">Cara Kerja</h2>
+<div class="dash-grid">
+<div class="dash-card"><div class="dash-card-label">Langkah 1</div><h3>Top Up Saldo</h3><p style="font-size:13px;color:var(--muted);margin-top:6px">Minimal 0.10 USD via FaucetPay.</p></div>
+<div class="dash-card"><div class="dash-card-label">Langkah 2</div><h3>Beli API Key</h3><p style="font-size:13px;color:var(--muted);margin-top:6px">0.50 USD per key. Otomatis aktif.</p></div>
+<div class="dash-card"><div class="dash-card-label">Langkah 3</div><h3>Integrasikan</h3><p style="font-size:13px;color:var(--muted);margin-top:6px">Header <code>X-API-Key</code> ke <code>/api/solve</code>.</p></div>
+</div>
+</div></section>
+</div>
+
+<div class="page" id="page-login">
+<div class="container">
+<div class="form-container">
+<h2 id="authTitle">Masuk</h2>
+<p class="subtitle" id="authSub">Belum punya akun? <a onclick="toggleAuth()">Daftar</a></p>
+<div class="form-error" id="authError"></div>
+<form onsubmit="return handleAuth(event)">
+<div class="form-group"><label>Email</label><input type="email" id="authEmail" required placeholder="email@contoh.com"></div>
+<div class="form-group" id="usernameGroup" style="display:none"><label>Username</label><input type="text" id="authUsername" placeholder="username" minlength="3"></div>
+<div class="form-group"><label>Password</label><input type="password" id="authPassword" required minlength="6" placeholder="Minimal 6 karakter"></div>
+<button type="submit" class="btn btn-primary" style="width:100%" id="authBtn">Masuk</button>
+</form>
+</div></div></div>
+
+<div class="page" id="page-dashboard">
+<div class="container" style="padding-top:24px">
+<h2 style="font-size:24px;margin-bottom:4px">Dashboard</h2>
+<p style="color:var(--muted);margin-bottom:20px">Halo, <span id="dashUsername" style="color:var(--primary2);font-weight:600"></span></p>
+<div class="dash-grid">
+<div class="dash-card"><div class="dash-card-label">Saldo</div><div class="dash-card-value gradient-text" id="dashBalance">$0.00</div></div>
+<div class="dash-card"><div class="dash-card-label">API Key</div><div class="dash-card-value" id="dashKeyCount">0</div></div>
+<div class="dash-card"><div class="dash-card-label">Permintaan</div><div class="dash-card-value" id="dashTotal">0</div></div>
+<div class="dash-card"><div class="dash-card-label">Berhasil</div><div class="dash-card-value" style="color:var(--success)" id="dashSuccess">0</div></div>
+</div>
+<div class="dash-panel">
+<h3>💳 Top Up Saldo (FaucetPay)</h3>
+<div class="saldo-display">$<span id="saldoBig">0.00</span></div>
+<p style="color:var(--muted);font-size:12px;margin-bottom:12px" id="topupNote">Pilih nominal. Minimal 0.10 USD.</p>
+<div class="topup-amounts">
+<div class="topup-btn" onclick="selectAmount(this, 0.10)">0.10 USD</div>
+<div class="topup-btn" onclick="selectAmount(this, 0.50)">0.50 USD</div>
+<div class="topup-btn" onclick="selectAmount(this, 1.00)">1.00 USD</div>
+<div class="topup-btn" onclick="selectAmount(this, 2.50)">2.50 USD</div>
+<div class="topup-btn" onclick="selectAmount(this, 5.00)">5.00 USD</div>
+<div class="topup-btn" onclick="selectAmount(this, 10.00)">10.00 USD</div>
+</div>
+<div class="form-group"><label>Nominal lain (min 0.10)</label><input type="number" id="customAmount" step="0.01" min="0.10" placeholder="0.50"></div>
+<button class="btn btn-primary" style="width:100%" onclick="doTopup()" id="topupBtn">💳 Top Up via FaucetPay</button>
+</div>
+<div class="dash-panel">
+<h3>🔑 Beli API Key Baru</h3>
+<p style="color:var(--muted);font-size:13px;margin-bottom:12px">Harga: <strong style="color:var(--primary2)" id="priceLabel">$0.50</strong></p>
+<button class="btn btn-success" onclick="buyApiKey()" id="buyBtn">🛒 Beli API Key ($0.50)</button>
+</div>
+<div class="dash-panel"><h3>🔐 API Key Anda</h3><div id="apiKeysList"><div class="empty-state">Memuat...</div></div></div>
+<div class="dash-panel"><h3>📜 Riwayat Top Up</h3><div id="topupHistory"></div></div>
+<div class="dash-panel"><h3>📜 Riwayat Permintaan</h3><div id="captchaHistory"></div></div>
+<div class="dash-panel"><h3>⚙️ Pengaturan</h3><button class="btn btn-danger btn-sm" onclick="logout()">Keluar</button></div>
+</div></div>
+
+<div class="page" id="page-pricing">
+<div class="container" style="padding-top:24px">
+<h2 style="font-size:28px;margin-bottom:16px">Harga</h2>
+<div class="dash-grid">
+<div class="dash-card"><div class="dash-card-label">Top Up</div><div class="dash-card-value">$0.10+</div><p style="font-size:13px;color:var(--muted);margin-top:8px">Via FaucetPay</p></div>
+<div class="dash-card"><div class="dash-card-label">API Key</div><div class="dash-card-value gradient-text">$0.50</div><p style="font-size:13px;color:var(--muted);margin-top:8px">Aktif selamanya</p></div>
+</div>
+</div></div>
+
+<div class="page" id="page-docs">
+<div class="container" style="padding-top:24px">
+<h2 style="font-size:28px;margin-bottom:16px">Dokumentasi API</h2>
+<div class="dash-panel"><h3>Autentikasi</h3><div class="api-key-display"><code>X-API-Key: fc_your_key</code></div></div>
+<div class="dash-panel"><h3>POST /api/solve</h3><div class="playground-result"><pre>{
+  "sitekey": "6Lc...",
+  "url": "https://target.com",
+  "type": "recaptcha-v2"
+}</pre></div></div>
+<div class="dash-panel"><h3>GET /api/result/:id</h3><div class="playground-result"><pre>→ { "status": "success", "token": "03AG..." }</pre></div></div>
+</div></div>
+
+<div class="page" id="page-playground">
+<div class="container" style="padding-top:24px">
+<h2 style="font-size:28px;margin-bottom:16px">Playground</h2>
+<div id="pgLoginNotice" class="dash-panel" style="display:none"><p style="text-align:center;color:var(--muted)">Belum login. <a onclick="go('login')" style="color:var(--primary2);cursor:pointer">Masuk</a></p></div>
+<div id="pgContent" class="playground" style="display:none">
+<div class="dash-panel"><h3>Request</h3>
+<div class="form-group"><label>Jenis</label><select id="pgType"><option value="recaptcha-v2">reCAPTCHA v2</option><option value="hcaptcha">hCaptcha</option><option value="turnstile">Turnstile</option></select></div>
+<div class="form-group"><label>Sitekey</label><input id="pgSitekey" placeholder="6Lc..."></div>
+<div class="form-group"><label>URL</label><input id="pgUrl" placeholder="https://target.com"></div>
+<button class="btn btn-primary" style="width:100%" onclick="runPlayground()" id="pgBtn">▶ Jalankan</button>
+</div>
+<div class="dash-panel"><h3>Response</h3><div class="playground-result"><pre id="pgResult">// Klik Jalankan</pre></div></div>
+</div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let authMode='login',currentUser=null,selectedAmount=0,authToken=null,paymentEnabled=false,apiKeyPrice=0.5,minTopup=0.1;
+function toast(msg,type=''){const el=document.getElementById('toast');el.textContent=msg;el.className='toast show '+type;setTimeout(()=>el.classList.remove('show'),3500);}
+function formatUSD(n){return '$'+Number(n).toFixed(2);}
+async function apiFetch(path,opts={}){const h={'Content-Type':'application/json',...opts.headers};if(authToken)h['Authorization']='Bearer '+authToken;const r=await fetch(path,{...opts,headers:h});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||('HTTP '+r.status));return d;}
+function go(page){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.getElementById('page-'+page)?.classList.add('active');document.querySelectorAll('.nav-links a').forEach(a=>a.classList.toggle('active',a.dataset.page===page));window.scrollTo(0,0);if(page==='dashboard')loadDashboard();if(page==='playground')loadPlayground();location.hash=page;}
+function toggleAuth(){authMode=authMode==='login'?'register':'login';document.getElementById('authTitle').textContent=authMode==='login'?'Masuk':'Daftar';document.getElementById('authSub').innerHTML=authMode==='login'?'Belum punya akun? <a onclick="toggleAuth()">Daftar</a>':'Sudah punya akun? <a onclick="toggleAuth()">Masuk</a>';document.getElementById('usernameGroup').style.display=authMode==='register'?'block':'none';document.getElementById('authUsername').required=authMode==='register';document.getElementById('authBtn').textContent=authMode==='login'?'Masuk':'Daftar';document.getElementById('authError').classList.remove('show');}
+async function handleAuth(e){e.preventDefault();const email=document.getElementById('authEmail').value.trim().toLowerCase();const password=document.getElementById('authPassword').value;const username=document.getElementById('authUsername').value.trim();const errEl=document.getElementById('authError');errEl.classList.remove('show');try{const ep=authMode==='login'?'/api/auth/login':'/api/auth/register';const body=authMode==='login'?{email,password}:{email,password,username};const d=await apiFetch(ep,{method:'POST',body:JSON.stringify(body)});authToken=d.token;currentUser=d.user;localStorage.setItem('fc_token',authToken);localStorage.setItem('fc_user',JSON.stringify(currentUser));toast('Berhasil!','success');updateNavUser();go('dashboard');}catch(err){errEl.textContent=err.message;errEl.classList.add('show');}return false;}
+function logout(){authToken=null;currentUser=null;localStorage.removeItem('fc_token');localStorage.removeItem('fc_user');updateNavUser();toast('Keluar');go('home');}
+function updateNavUser(){const el=document.getElementById('navUser');if(currentUser){el.innerHTML=`<span style="color:var(--muted);font-size:13px">${currentUser.username}</span><div class="avatar" onclick="go('dashboard')">${currentUser.username[0].toUpperCase()}</div>`;}else{el.innerHTML=`<a class="nav-cta" onclick="go('login')">Masuk / Daftar</a>`;}}
+async function loadDashboard(){
+if(!currentUser){go('login');return;}
+document.getElementById('dashUsername').textContent=currentUser.username;
+try{
+const bal=await apiFetch('/api/balance');
+paymentEnabled=bal.paymentEnabled;apiKeyPrice=bal.apiKeyPrice;minTopup=bal.minTopup;
+document.getElementById('dashBalance').textContent=formatUSD(bal.balance);
+document.getElementById('saldoBig').textContent=Number(bal.balance).toFixed(2);
+document.getElementById('priceLabel').textContent=formatUSD(apiKeyPrice);
+document.getElementById('buyBtn').textContent='🛒 Beli API Key ('+formatUSD(apiKeyPrice)+')';
+if(!paymentEnabled){document.getElementById('topupNote').textContent='⚠️ Pembayaran FaucetPay belum aktif.';document.getElementById('topupBtn').disabled=true;}
+const keys=await apiFetch('/api/apikey/list');
+document.getElementById('dashKeyCount').textContent=keys.keys.length+1;
+let html=`<div style="margin-bottom:12px"><div style="font-size:11px;color:var(--muted);margin-bottom:4px">Default API Key:</div><div class="api-key-display"><code>${currentUser.apiKey}</code><button class="btn btn-sm btn-secondary" onclick="copyText('${currentUser.apiKey}')">Salin</button></div></div>`;
+if(keys.keys.length){html+=`<div style="font-size:11px;color:var(--muted);margin:10px 0 4px">Key dibeli:</div>`;keys.keys.forEach(k=>{html+=`<div class="api-key-display"><code>${k.key_value}</code><button class="btn btn-sm btn-secondary" onclick="copyText('${k.key_value}')">Salin</button></div>`;});}
+document.getElementById('apiKeysList').innerHTML=html;
+const tu=await apiFetch('/api/topup/history');
+document.getElementById('topupHistory').innerHTML=tu.history.length?`<table><thead><tr><th>Waktu</th><th>Nominal</th><th>Status</th></tr></thead><tbody>${tu.history.map(t=>`<tr><td>${new Date(t.created_at).toLocaleString('id-ID')}</td><td>${formatUSD(t.amount)}</td><td><span class="badge badge-${t.status==='success'?'success':t.status==='pending'?'warn':'danger'}">${t.status}</span></td></tr>`).join('')}</tbody></table>`:'<div class="empty-state">Belum ada top up.</div>';
+const hist=await apiFetch('/api/history');
+document.getElementById('captchaHistory').innerHTML=hist.history.length?`<table><thead><tr><th>Waktu</th><th>Tipe</th><th>Status</th></tr></thead><tbody>${hist.history.slice(0,20).map(h=>`<tr><td>${new Date(h.createdAt).toLocaleString('id-ID')}</td><td>${h.type}</td><td><span class="badge badge-${h.status==='success'?'success':'danger'}">${h.status}</span></td></tr>`).join('')}</tbody></table>`:'<div class="empty-state">Belum ada permintaan.</div>';
+document.getElementById('dashTotal').textContent=hist.history.length;
+document.getElementById('dashSuccess').textContent=hist.history.filter(h=>h.status==='success').length;
+}catch(e){toast('Gagal: '+e.message,'error');}
+}
+function copyText(t){navigator.clipboard.writeText(t).then(()=>toast('Disalin!','success'));}
+function selectAmount(el,amt){document.querySelectorAll('.topup-btn').forEach(b=>b.classList.remove('selected'));el.classList.add('selected');selectedAmount=amt;document.getElementById('customAmount').value='';}
+async function doTopup(){
+if(!paymentEnabled){toast('Pembayaran belum aktif','error');return;}
+const amt=selectedAmount||parseFloat(document.getElementById('customAmount').value)||0;
+if(amt<minTopup){toast('Minimal '+minTopup+' USD','error');return;}
+const btn=document.getElementById('topupBtn');btn.disabled=true;btn.textContent='⏳ Menyiapkan...';
+try{
+const data=await apiFetch('/api/topup/create',{method:'POST',body:JSON.stringify({amount:amt})});
+const form=document.createElement('form');form.method='POST';form.action='https://faucetpay.io/merchant/webscr';
+Object.entries(data.faucetpayParams).forEach(([k,v])=>{const i=document.createElement('input');i.type='hidden';i.name=k;i.value=v;form.appendChild(i);});
+document.body.appendChild(form);form.submit();
+}catch(e){toast(e.message,'error');btn.disabled=false;btn.textContent='💳 Top Up via FaucetPay';}
+}
+async function buyApiKey(){
+if(!confirm('Beli API key seharga '+formatUSD(apiKeyPrice)+'?'))return;
+const btn=document.getElementById('buyBtn');btn.disabled=true;btn.textContent='⏳ Memproses...';
+try{await apiFetch('/api/apikey/buy',{method:'POST'});toast('🎉 Berhasil!','success');loadDashboard();}
+catch(e){toast(e.message,'error');}
+finally{btn.disabled=false;btn.textContent='🛒 Beli API Key ('+formatUSD(apiKeyPrice)+')';}
+}
+function loadPlayground(){const n=document.getElementById('pgLoginNotice'),c=document.getElementById('pgContent');if(!currentUser){n.style.display='block';c.style.display='none';}else{n.style.display='none';c.style.display='grid';}}
+async function runPlayground(){
+const type=document.getElementById('pgType').value;
+const sitekey=document.getElementById('pgSitekey').value.trim()||'demo-sitekey';
+const url=document.getElementById('pgUrl').value.trim()||'https://example.com';
+const resEl=document.getElementById('pgResult'),btn=document.getElementById('pgBtn');
+btn.disabled=true;btn.textContent='⏳ Memproses...';resEl.textContent='// Mengirim...\n';
+try{
+const d=await apiFetch('/api/solve',{method:'POST',headers:{'X-API-Key':currentUser.apiKey},body:JSON.stringify({sitekey,url,type})});
+resEl.textContent+=`// Task: ${d.id}\n`;
+let attempts=0,final;
+while(attempts<20){await new Promise(r=>setTimeout(r,1500));const r=await fetch('/api/result/'+d.id,{headers:{'X-API-Key':currentUser.apiKey}});final=await r.json();if(final.status==='success'||final.status==='failed')break;attempts++;}
+resEl.textContent=JSON.stringify(final,null,2);
+toast(final.status==='success'?'🎉 Selesai!':'❌ Gagal',final.status==='success'?'success':'error');
+if(final.status==='success')loadDashboard();
+}catch(e){resEl.textContent='// ERROR: '+e.message;toast(e.message,'error');}
+finally{btn.disabled=false;btn.textContent='▶ Jalankan';}
+}
+(function init(){
+const t=localStorage.getItem('fc_token'),u=localStorage.getItem('fc_user');
+if(t&&u){try{authToken=t;currentUser=JSON.parse(u);}catch{}}
+updateNavUser();
+const p=new URLSearchParams(location.search).get('payment');
+if(p==='success')toast('✅ Pembayaran berhasil!','success');
+else if(p==='failed')toast('❌ Pembayaran gagal','error');
+else if(p==='already')toast('Sudah diproses');
+const hash=location.hash.replace('#','')||'home';
+if(document.getElementById('page-'+hash))go(hash);
+setInterval(()=>{if(currentUser&&document.getElementById('page-dashboard').classList.contains('active'))loadDashboard();},20000);
+})();
+</script>
+</body>
+</html>
